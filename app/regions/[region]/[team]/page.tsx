@@ -6,9 +6,7 @@ import { getPlayers } from '@/lib/players';
 import {
   REGION_NAMES,
   SUBREGIONS,
-  capitalize,
   groupSlug,
-  numberWord,
   playersForRegion,
   regionBadge,
   regionSegment,
@@ -81,32 +79,6 @@ export async function generateMetadata({
   };
 }
 
-function leadText(roster: Player[], group: 'free-agent' | 'retired' | null, slotsWanted: number) {
-  const n = roster.length;
-  const sent = roster.filter((p) => p.source === 'player').length;
-
-  let line: string;
-  if (group) {
-    line = 'Players without a team, line by line.';
-  } else if (n >= slotsWanted) {
-    line = n === slotsWanted ? 'The full five-stack, line by line.' : 'The full roster, line by line.';
-  } else {
-    line = `${capitalize(numberWord(n))} of five players on file. Empty slots stay in place until someone sends the missing settings.`;
-  }
-
-  if (sent > 0) {
-    if (n >= slotsWanted || group) {
-      line +=
-        sent === n
-          ? ' All of them sent their settings to us directly.'
-          : ` ${capitalize(numberWord(sent))} of them sent their settings to us directly.`;
-    } else {
-      line += ` ${capitalize(numberWord(sent))} sent theirs directly.`;
-    }
-  }
-  return line;
-}
-
 export default async function TeamRoster({
   params,
 }: {
@@ -148,7 +120,7 @@ export default async function TeamRoster({
 
       {/* --- HEADER --- */}
       <header className="page mt-8 md:mt-12">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-6">
           <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:gap-8">
             <div className="shrink-0 md:hidden">
               <TeamLogo team={group ? null : title} kind={group ?? 'team'} size={72} priority badge={regionBadge(roster[0])} />
@@ -163,9 +135,6 @@ export default async function TeamRoster({
               {title}
             </h1>
           </div>
-          <p className="max-w-[320px] pb-2 text-base leading-normal text-muted md:text-lg md:leading-[1.5]">
-            {leadText(roster, group, FULL_ROSTER)}
-          </p>
         </div>
       </header>
 

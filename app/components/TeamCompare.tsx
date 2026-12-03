@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import ContactButton from '@/app/components/ContactButton';
+import DmLink from '@/app/components/DmLink';
 import Icon from '@/app/components/Icons';
 import { Dash, GearValue, SentMark } from '@/app/components/ui';
 import { sensLabel, shortDate, type Player } from '@/lib/player-model';
@@ -28,7 +28,7 @@ function PlayerHeader({ p, n }: { p: Player; n: number }) {
       <p className="text-[13px] text-muted">Player {n}</p>
       <p
         title={p.name}
-        className="display mt-1 max-w-[220px] truncate pt-1 text-[32px] leading-[1.05]"
+        className="display mx-auto mt-1 max-w-[220px] truncate pt-1 text-[32px] leading-[1.05]"
       >
         {p.name}
       </p>
@@ -53,12 +53,9 @@ function EmptyHeader({ n }: { n: number }) {
         Not on file
       </p>
       <span className="sr-only">Player {n} is not on file</span>
-      <ContactButton
-        requestType="new"
-        className="mt-1 text-[13px] text-accent transition-colors duration-[120ms] hover:underline"
-      >
-        Know their settings? Send them.
-      </ContactButton>
+      <DmLink className="mt-1 inline-block text-[13px] text-accent transition-colors duration-[120ms] hover:underline">
+        Know their settings? DM us.
+      </DmLink>
     </>
   );
 }
@@ -85,7 +82,7 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
                 <span className="sr-only">Setting</span>
               </th>
               {slots.map((p, i) => (
-                <th key={p ? p.id : `empty-${i}`} scope="col" className="pb-5 pr-4 font-normal">
+                <th key={p ? p.id : `empty-${i}`} scope="col" className="px-2 pb-5 text-center font-normal">
                   {p ? <PlayerHeader p={p} n={i + 1} /> : <EmptyHeader n={i + 1} />}
                 </th>
               ))}
@@ -103,7 +100,7 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
                 {slots.map((p, i) => {
                   const v = p ? row.value(p) : null;
                   return (
-                    <td key={p ? p.id : `empty-${i}`} className="num py-5 pr-4 text-[52px]">
+                    <td key={p ? p.id : `empty-${i}`} className="num px-2 py-5 text-center text-[52px]">
                       {v === null ? <Dash /> : v}
                     </td>
                   );
@@ -118,7 +115,7 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
                 Mouse
               </th>
               {slots.map((p, i) => (
-                <td key={p ? p.id : `empty-${i}`} className="py-6 pr-4 align-top text-[16px] leading-snug">
+                <td key={p ? p.id : `empty-${i}`} className="px-2 py-6 text-center align-top text-[16px] leading-snug">
                   {p ? <GearValue value={p.mouse} /> : <Dash />}
                 </td>
               ))}
@@ -128,7 +125,7 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
                 <span className="sr-only">Actions</span>
               </th>
               {slots.map((p, i) => (
-                <td key={p ? p.id : `empty-${i}`} className="py-7 pr-4">
+                <td key={p ? p.id : `empty-${i}`} className="px-2 py-7 text-center">
                   {p ? (
                     <Link
                       href={`/player/${p.id}`}
@@ -140,10 +137,10 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
                       <Icon name="arrow-right" />
                     </Link>
                   ) : (
-                    <ContactButton requestType="new" className="btn btn-secondary">
+                    <DmLink className="btn btn-secondary">
                       Send settings
                       <Icon name="arrow-up-right" />
-                    </ContactButton>
+                    </DmLink>
                   )}
                 </td>
               ))}
@@ -200,10 +197,10 @@ export default function TeamCompare({ slots }: { slots: Slot[] }) {
             <p className="text-[15px] text-muted">
               {missing} {missing === 1 ? 'player' : 'players'} not on file yet
             </p>
-            <ContactButton requestType="new" className="btn btn-secondary shrink-0">
+            <DmLink className="btn btn-secondary shrink-0">
               Send settings
               <Icon name="arrow-up-right" />
-            </ContactButton>
+            </DmLink>
           </div>
         )}
       </div>

@@ -3,7 +3,6 @@ import { Barlow_Condensed, Geist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import NavBar from "@/app/components/NavBar";
 import Footer from "@/app/components/Footer";
-import ContactWidget from "@/app/components/ContactWidget";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -71,7 +70,6 @@ export default function RootLayout({
         <NavBar />
         <div className="flex-1">{children}</div>
         <Footer />
-        <ContactWidget />
         <Analytics />
       </body>
     </html>

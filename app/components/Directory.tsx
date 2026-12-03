@@ -11,6 +11,7 @@ import {
   MAIN_REGIONS,
   SUBREGIONS,
   dpiBucket,
+  leagueCode,
   regionBadge,
   regionLabel,
   sensLabel,
@@ -196,8 +197,8 @@ type Column = {
   className?: string;
 };
 
-// Region sits under the player's name (the tabs above filter by it), which
-// leaves room for the multiplier and a wider mouse column.
+// Region (as a three-letter league code) and team sit under the player's name
+// (the tabs above filter by region), which leaves room for the multiplier and a wider mouse column.
 const COLUMNS: Column[] = [
   { key: 'name', label: 'Player', className: 'w-[27%] desk:w-[21%]' },
   { key: 'dpi', label: 'DPI', className: 'desk:w-[7%]' },
@@ -378,8 +379,8 @@ function DirectoryView({
                             {p.source === 'player' && <SentMark iconOnly />}
                           </div>
                           <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[13px] text-muted">
+                            <RegionMark region={p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
                             <span className="truncate">{teamLabel(p)}</span>
-                            <RegionMark region={p.region} label={regionLabel(p)} className="shrink-0 text-muted" />
                           </div>
                         </div>
                       </div>
@@ -457,8 +458,7 @@ function DirectoryView({
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
-                        <RegionMark region={p.region} label={regionLabel(p)} className="text-muted" />
-                        <span aria-hidden="true">&middot;</span>
+                        <RegionMark region={p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
                         <span className="truncate">{teamLabel(p)}</span>
                       </div>
                     </div>

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import ContactButton from "@/app/components/ContactButton";
+import DmLink from "@/app/components/DmLink";
 
 export const X_HANDLES = [
   { handle: "@Benett", href: "https://twitter.com/benett_plesha" },
@@ -69,14 +69,14 @@ export default function Footer() {
             <h2 className="text-[13px] text-muted">For players</h2>
             <ul className="mt-4 flex flex-col gap-3">
               <li>
-                <ContactButton requestType="pro" className={linkClass}>
+                <DmLink className={linkClass}>
                   Send your settings
-                </ContactButton>
+                </DmLink>
               </li>
               <li>
-                <ContactButton requestType="pro" className={linkClass}>
+                <DmLink className={linkClass}>
                   Update your entry
-                </ContactButton>
+                </DmLink>
               </li>
             </ul>
           </nav>

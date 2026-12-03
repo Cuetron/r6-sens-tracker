@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Icon from "@/app/components/Icons";
-import { openContact } from "@/app/components/openContact";
+import DmLink from "@/app/components/DmLink";
 
 const LINKS = [
   { href: "/", label: "Database", match: (p: string) => p === "/" || p.startsWith("/player") },
@@ -91,10 +91,10 @@ export default function NavBar() {
         </ul>
 
         <div className="hidden justify-self-end md:block">
-          <button type="button" className="btn btn-primary" onClick={() => openContact()}>
+          <DmLink className="btn btn-primary">
             Send your settings
             <Icon name="arrow-up-right" />
-          </button>
+          </DmLink>
         </div>
 
         {/* Phone: search + menu */}
@@ -156,17 +156,10 @@ export default function NavBar() {
           })}
         </ul>
         <div className="page pb-8">
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            onClick={() => {
-              menuRef.current?.close();
-              openContact();
-            }}
-          >
+          <DmLink className="btn btn-primary w-full">
             Send your settings
             <Icon name="arrow-up-right" />
-          </button>
+          </DmLink>
         </div>
       </dialog>
     </header>

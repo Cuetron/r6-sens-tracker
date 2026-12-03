@@ -222,6 +222,25 @@ export function regionLabel(p: Pick<Player, 'region' | 'subregion' | 'regionRaw'
   return p.subregion ?? p.region ?? p.regionRaw;
 }
 
+// Three-letter league codes for the player list, so every code is the same
+// width and the team names after it line up.
+const LEAGUE_CODES: Record<string, string> = {
+  NA: 'NAL',
+  EU: 'EML',
+  SA: 'SAL',
+  APAC: 'APN',
+  'APAC NORTH': 'APN',
+  ASIA: 'ASL',
+  CHINA: 'CNL',
+  OCE: 'OCE',
+};
+
+/** EML for a European player, OCE for an Oceania one, and so on. */
+export function leagueCode(p: Pick<Player, 'region' | 'subregion' | 'regionRaw'>): string {
+  const key = p.subregion ?? p.region ?? p.regionRaw;
+  return LEAGUE_CODES[key] ?? key.slice(0, 3).toUpperCase();
+}
+
 /** URL segment for the player's region page (the league if there is one). */
 export function regionSegment(p: Pick<Player, 'region' | 'subregion' | 'regionRaw'>): string {
   return p.subregion ?? p.region ?? p.regionRaw;

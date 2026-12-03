@@ -105,31 +105,42 @@ function Cell({
         wide ? 'col-span-2' : ''
       }`}
     >
-      <p className="text-[13px] text-muted md:text-[14px]">{label}</p>
+      {/* The caption sits next to the label, never under the value, so every
+          big number in the grid lines up on the same baseline. */}
+      <p className="text-[13px] text-muted md:text-[14px]">
+        {label}
+        {(value === null || caption) && (
+          <span> &middot; {value === null ? 'not shared yet' : caption}</span>
+        )}
+      </p>
       <div className={`@container mt-6 ${VALUE_MAX}`}>
         {value === null ? (
-          <>
-            <span className="dash" style={{ width: 48, height: 6 }} role="img" aria-label="Not shared yet" />
-            <p className="mt-3 text-[12px] text-muted md:text-[13px]">not shared yet</p>
-          </>
+          <span className="dash" style={{ width: 48, height: 6 }} role="img" aria-label="Not shared yet" />
         ) : (
-          <>
-            <div style={valueSize(value)}>
-              <CountUp text={value} className="num block whitespace-nowrap" />
-            </div>
-            {caption && <p className="mt-2 text-[12px] text-muted md:text-[13px]">{caption}</p>}
-          </>
+          <div style={valueSize(value)}>
+            <CountUp text={value} className="num block whitespace-nowrap" />
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number | null }) {
+// Each stat has a fixed width, so a long sens such as "54 / 54" never pushes
+// the DPI of one row out of line with the rows above and below it.
+function Stat({
+  label,
+  value,
+  className = '',
+}: {
+  label: string;
+  value: string | number | null;
+  className?: string;
+}) {
   return (
-    <div>
+    <div className={className}>
       <p className="text-[12px] text-muted">{label}</p>
-      <p className="num mt-1 text-[26px] md:text-[28px]">{value ?? <Dash />}</p>
+      <p className="num mt-1 whitespace-nowrap text-[26px] md:text-[28px]">{value ?? <Dash />}</p>
     </div>
   );
 }
@@ -147,13 +158,9 @@ function CompactRow({ p, showAds }: { p: Player; showAds: boolean }) {
           <p className="mt-1 truncate text-[12px] text-muted">{teamLabel(p)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-6 md:gap-8">
-          <Stat label="DPI" value={p.dpi} />
-          <Stat label="Sens" value={sensLabel(p)} />
-          {showAds && (
-            <div className="hidden md:block">
-              <Stat label="ADS 1x" value={p.ads1x} />
-            </div>
-          )}
+          <Stat label="DPI" value={p.dpi} className="w-[52px] md:w-[58px]" />
+          <Stat label="Sens" value={sensLabel(p)} className="w-[88px] md:w-[100px]" />
+          {showAds && <Stat label="ADS 1x" value={p.ads1x} className="hidden w-[52px] md:block" />}
           <Icon name="chevron-right" size={18} className="text-muted" />
         </div>
       </Link>
@@ -344,7 +351,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
         {/* Same order as Copy settings. Sensitivity spans two columns, so tablet and
             desktop show 4 by 2 and phone shows sensitivity on top, then 2 by 3. */}
         <div className="mt-6 grid grid-cols-2 gap-px border border-line bg-line md:grid-cols-4">
-          <Cell label="Sensitivity" value={sens} caption="horizontal / vertical" wide />
+          <Cell label="Sensitivity" value={sens} caption="H / V" wide />
           <Cell label="ADS 1x" value={player.ads1x !== null ? String(player.ads1x) : null} />
           <Cell label="ADS 2.5x" value={player.ads25x !== null ? String(player.ads25x) : null} />
           <Cell label="DPI" value={player.dpi !== null ? String(player.dpi) : null} />
