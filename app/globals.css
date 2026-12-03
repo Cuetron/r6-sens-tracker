@@ -19,6 +19,7 @@
   --eu: #ff7a2f;
   --sa: #7ed957;
   --apac: #b57cff;
+  --china: #f5c518;
 }
 
 /* Desktop starts at 1200px (Tailwind's default xl is 1280px). */
@@ -39,6 +40,7 @@
   --color-eu: var(--eu);
   --color-sa: var(--sa);
   --color-apac: var(--apac);
+  --color-china: var(--china);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow), "Arial Narrow", Impact, sans-serif;
 }

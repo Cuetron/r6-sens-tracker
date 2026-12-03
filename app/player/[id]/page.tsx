@@ -5,7 +5,7 @@ import type { Metadata } from 'next';
 import CountUp from '@/app/components/CountUp';
 import Icon from '@/app/components/Icons';
 import PlayerActions from '@/app/components/PlayerActions';
-import { Breadcrumb, Dash, GearValue, SentMark, TeamLogo } from '@/app/components/ui';
+import { Breadcrumb, Dash, SentMark, TeamLogo } from '@/app/components/ui';
 import { playerPhoto } from '@/lib/player-photos';
 import { getPlayers } from '@/lib/players';
 import { teamLogo } from '@/lib/teams';
@@ -76,53 +76,71 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 // Pieces
 // ---------------------------------------------------------------------
 
-// Big values shrink on narrow screens so long values such as "12 / 12" never overflow.
-// Values are as big as the design allows (56px phone, up to 104px desktop) and
-// shrink to fit their box on one line, so a long value like 0.00223 or 77 / 77
-// never overflows or wraps. 0.62em is a safe average width per character in
-// Barlow Condensed; cqw is 1% of the box's own width (the box is a container).
-const VALUE_MAX = '[--v-max:56px] md:[--v-max:clamp(48px,7.2vw,104px)] desk:[--v-max:104px]';
-function valueSize(value: string): React.CSSProperties {
-  const perChar = 100 / (Math.max(value.length, 1) * 0.62);
-  return { fontSize: `min(var(--v-max), ${perChar.toFixed(2)}cqw)` };
+// The player sheet: settings and gear in two matching panels, side by side on
+// tablet and desktop, so every value is readable at a glance without scrolling.
+// Related values share a row (H / V, ADS 1x / 2.5x, mouse and pad...), like the
+// original R6Sens configuration table, so there are few rows and little dead space.
+
+type Part = string | number | null;
+
+/** Two values in one row: "35 / 58". A missing half shows a dash. */
+function NumPair({ parts, sep = '/' }: { parts: Part[]; sep?: string }) {
+  return (
+    <span className="inline-flex items-baseline gap-x-2 whitespace-nowrap">
+      {parts.map((v, i) => (
+        <span key={i} className="inline-flex items-baseline gap-x-2">
+          {i > 0 && <span className="text-[0.6em] text-muted">{sep}</span>}
+          {v === null ? <Dash label="Not shared yet" /> : <CountUp text={String(v)} />}
+        </span>
+      ))}
+    </span>
+  );
 }
 
-function Cell({
-  label,
-  value,
-  caption,
-  wide = false,
-}: {
-  label: string;
-  value: string | null;
-  caption?: string;
-  /** Takes two columns (used for sensitivity, the headline value). */
-  wide?: boolean;
-}) {
+/** Gear row: "Logitech X2 · Lethal Gear Saturn Pro". Wraps rather than cuts off. */
+function GearPair({ parts }: { parts: (string | null)[] }) {
+  const shared = parts.filter((v): v is string => !!v);
+  if (shared.length === 0) return <span className="text-muted">Not shared yet</span>;
   return (
-    <div
-      className={`flex min-h-[170px] min-w-0 flex-col justify-between bg-ground p-5 md:min-h-[186px] md:p-6 ${
-        wide ? 'col-span-2' : ''
-      }`}
-    >
-      {/* The caption sits next to the label, never under the value, so every
-          big number in the grid lines up on the same baseline. */}
-      <p className="text-[13px] text-muted md:text-[14px]">
-        {label}
-        {(value === null || caption) && (
-          <span> &middot; {value === null ? 'not shared yet' : caption}</span>
-        )}
-      </p>
-      <div className={`@container mt-6 ${VALUE_MAX}`}>
-        {value === null ? (
-          <span className="dash" style={{ width: 48, height: 6 }} role="img" aria-label="Not shared yet" />
-        ) : (
-          <div style={valueSize(value)}>
-            <CountUp text={value} className="num block whitespace-nowrap" />
-          </div>
-        )}
-      </div>
+    <>
+      {parts.map((v, i) => (
+        <span key={i}>
+          {i > 0 && <span className="px-2 text-muted">&middot;</span>}
+          {v ?? <span className="text-muted">not shared</span>}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function SheetRow({ label, children, kind }: { label: string; children: React.ReactNode; kind: 'num' | 'gear' }) {
+  return (
+    <div className="flex min-h-[64px] flex-1 items-center justify-between gap-6 border-t border-line px-5 py-3 md:min-h-[76px] md:px-6">
+      <dt className="shrink-0 text-[13px] text-muted md:text-[14px]">{label}</dt>
+      <dd
+        className={
+          kind === 'num'
+            ? 'num text-right text-[32px] md:text-[40px]'
+            : 'min-w-0 text-right text-[16px] font-medium leading-snug md:text-[18px]'
+        }
+      >
+        {children}
+      </dd>
     </div>
+  );
+}
+
+function SheetPanel({ id, title, note, children }: { id: string; title: string; note?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col border border-line bg-panel">
+      <div className="flex items-baseline justify-between gap-4 px-5 py-4 md:px-6">
+        <h2 id={id} className="display text-[28px] md:text-[32px]">
+          {title}
+        </h2>
+        {note && <p className="text-[13px] text-muted">{note}</p>}
+      </div>
+      <dl className="flex flex-1 flex-col">{children}</dl>
+    </section>
   );
 }
 
@@ -145,7 +163,7 @@ function Stat({
   );
 }
 
-function CompactRow({ p, showAds }: { p: Player; showAds: boolean }) {
+function CompactRow({ p }: { p: Player }) {
   return (
     <li>
       <Link
@@ -157,10 +175,13 @@ function CompactRow({ p, showAds }: { p: Player; showAds: boolean }) {
           <p className="display truncate text-[28px] leading-none">{p.name}</p>
           <p className="mt-1 truncate text-[12px] text-muted">{teamLabel(p)}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-6 md:gap-8">
+        {/* Phone: DPI and sens. Tablet: plus ADS 1x. Desktop: the full in-game line. */}
+        <div className="flex shrink-0 items-center gap-5 desk:gap-6">
           <Stat label="DPI" value={p.dpi} className="w-[52px] md:w-[58px]" />
           <Stat label="Sens" value={sensLabel(p)} className="w-[88px] md:w-[100px]" />
-          {showAds && <Stat label="ADS 1x" value={p.ads1x} className="hidden w-[52px] md:block" />}
+          <Stat label="ADS 1x" value={p.ads1x} className="hidden w-[48px] md:block" />
+          <Stat label="ADS 2.5x" value={p.ads25x} className="hidden w-[56px] desk:block" />
+          <Stat label="FOV" value={p.fov} className="hidden w-[40px] desk:block" />
           <Icon name="chevron-right" size={18} className="text-muted" />
         </div>
       </Link>
@@ -206,7 +227,6 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
           .slice(0, 3)
       : [];
 
-  const sens = sensLabel(player);
   const teamUrl = teamHref(player);
   const group = player.status === 'retired' ? 'retired' : 'free-agent';
   const crumbs = [
@@ -231,7 +251,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
       ? { kind: 'logo', src: logo }
       : null;
 
-  // Name size: as big as the page allows (240px desktop, 168px phone), shrinking for long names.
+  // Name size: as big as the page allows (200px desktop, 168px phone), shrinking for long names.
   // Next to the photo or logo (tablet and up) the name gets 60% of the width.
   const nameChars = Math.max(player.name.length, 1);
   const nameStyle: React.CSSProperties = {
@@ -240,16 +260,6 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
   const availClass = art
     ? '[--avail:min(100vw_-_40px,1344px)] md:[--avail:calc((100vw_-_64px)_*_0.6)] desk:[--avail:calc(min(100vw_-_96px,1344px)_*_0.6)]'
     : '[--avail:min(100vw_-_40px,1344px)]';
-
-  const gear: [string, string | null][] = [
-    ['Mouse', player.mouse],
-    ['Mousepad', player.mousepad],
-    ['Keyboard', player.keyboard],
-    ['Switches', player.switches],
-    ['Headset', player.headset],
-    ['In-ears', player.inEars],
-    ['Monitor', player.monitor],
-  ];
 
   return (
     <main id="main" className="pb-4">
@@ -260,7 +270,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
       </div>
 
       {/* --- HERO --- */}
-      <header className="page relative mt-6 md:mt-10">
+      <header className="page relative mt-6 md:mt-8 md:flex md:min-h-[300px] md:items-end">
         {/* Phone: the photo sits above the name and fades into it. */}
         {photo && (
           <div className="fade-bottom relative -mb-10 ml-auto h-[300px] w-[78%] max-w-[340px] md:hidden">
@@ -269,11 +279,11 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
         )}
 
         {/* Tablet and desktop: photo (or faint team logo) on the right, across from the
-            name, running past the header and fading out above the settings grid. */}
+            name. It stays inside the header so it never covers the settings sheet. */}
         {art && (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute right-5 top-0 -bottom-[112px] hidden w-[38%] md:right-8 desk:right-12 ${
+            className={`pointer-events-none absolute right-5 top-0 bottom-0 hidden w-[38%] md:right-8 desk:right-12 ${
               art.kind === 'photo'
                 ? 'fade-bottom md:block'
                 : 'items-center justify-center p-10 md:flex desk:p-14'
@@ -302,9 +312,9 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
           </div>
         )}
 
-        <div className={`relative flex flex-wrap items-end gap-x-10 gap-y-5 ${art ? 'md:max-w-[60%]' : ''}`}>
+        <div className={`relative flex w-full flex-wrap items-end gap-x-10 gap-y-5 ${art ? 'md:max-w-[60%]' : ''}`}>
           <h1
-            className={`display [--name-max:168px] md:[--name-max:240px] ${availClass}`}
+            className={`display [--name-max:168px] md:[--name-max:200px] ${availClass}`}
             style={nameStyle}
           >
             {player.name}
@@ -337,67 +347,46 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
         </div>
       </header>
 
-      {/* --- IN GAME --- */}
-      <section aria-labelledby="ingame-heading" className="page relative mt-12 md:mt-16">
-        <div className="flex items-end justify-between gap-6">
-          <h2 id="ingame-heading" className="display text-[40px] md:text-[56px]">
-            In game
-          </h2>
-          <p className="hidden pb-1 text-[14px] text-muted md:block">
-            Copy settings puts these values on your clipboard in this order.
-          </p>
-        </div>
+      {/* --- SETTINGS + GEAR: one sheet, two matching panels --- */}
+      <div className="page relative mt-10 grid gap-4 md:mt-12 md:grid-cols-2 md:gap-6">
+        <SheetPanel id="settings-heading" title="Settings" note="Copied in this order">
+          <SheetRow kind="num" label="Sensitivity H / V">
+            <NumPair parts={[player.sensH, player.sensV]} />
+          </SheetRow>
+          <SheetRow kind="num" label="ADS 1x / 2.5x">
+            <NumPair parts={[player.ads1x, player.ads25x]} />
+          </SheetRow>
+          <SheetRow kind="num" label="DPI · Multiplier">
+            <NumPair parts={[player.dpi, player.multiplier]} sep="·" />
+          </SheetRow>
+          <SheetRow kind="num" label="FOV · Aspect ratio">
+            <NumPair parts={[player.fov, player.aspectRatio]} sep="·" />
+          </SheetRow>
+        </SheetPanel>
 
-        {/* Same order as Copy settings. Sensitivity spans two columns, so tablet and
-            desktop show 4 by 2 and phone shows sensitivity on top, then 2 by 3. */}
-        <div className="mt-6 grid grid-cols-2 gap-px border border-line bg-line md:grid-cols-4">
-          <Cell label="Sensitivity" value={sens} caption="H / V" wide />
-          <Cell label="ADS 1x" value={player.ads1x !== null ? String(player.ads1x) : null} />
-          <Cell label="ADS 2.5x" value={player.ads25x !== null ? String(player.ads25x) : null} />
-          <Cell label="DPI" value={player.dpi !== null ? String(player.dpi) : null} />
-          <Cell
-            label="Multiplier"
-            value={player.multiplier}
-            caption={player.multiplier === '0.02' ? 'default' : undefined}
-          />
-          <Cell label="Field of view" value={player.fov !== null ? String(player.fov) : null} />
-          <Cell label="Aspect ratio" value={player.aspectRatio} />
-        </div>
-      </section>
-
-      {/* --- GEAR --- */}
-      <section aria-labelledby="gear-heading" className="page mt-20 md:mt-28">
-        <div className="md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] md:gap-12">
-          <div>
-            <h2 id="gear-heading" className="display text-[40px] md:text-[56px]">
-              Gear
-            </h2>
-            <p className="mt-3 text-[14px] text-muted md:text-[15px]">
-              What {player.name} plays on,{' '}
-              {isPlayerSource ? 'straight from the player.' : 'collected from public sources.'}
-            </p>
-          </div>
-          <dl className="mt-6 md:mt-0">
-            {gear.map(([label, value], i) => (
-              <div
-                key={label}
-                className={`flex flex-col gap-1 border-t border-line py-4 md:flex-row md:items-center md:justify-between md:py-[18px] ${
-                  i === gear.length - 1 ? 'border-b' : ''
-                }`}
-              >
-                <dt className="text-[13px] text-muted md:text-[15px]">{label}</dt>
-                <dd className="text-[17px] font-medium md:text-right md:text-[20px]">
-                  <GearValue value={value} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+        <SheetPanel
+          id="gear-heading"
+          title="Gear"
+          note={isPlayerSource ? 'Straight from the player' : 'From public sources'}
+        >
+          <SheetRow kind="gear" label="Mouse · Pad">
+            <GearPair parts={[player.mouse, player.mousepad]} />
+          </SheetRow>
+          <SheetRow kind="gear" label="Keyboard · Switches">
+            <GearPair parts={[player.keyboard, player.switches]} />
+          </SheetRow>
+          <SheetRow kind="gear" label="Headset · In-ears">
+            <GearPair parts={[player.headset, player.inEars]} />
+          </SheetRow>
+          <SheetRow kind="gear" label="Monitor">
+            <GearPair parts={[player.monitor]} />
+          </SheetRow>
+        </SheetPanel>
+      </div>
 
       {/* --- ALSO ON <TEAM> and SIMILAR SETUPS --- */}
       {(teammates.length > 0 || similar.length > 0) && (
-        <div className="page mt-20 grid gap-12 md:mt-28 md:grid-cols-2 md:gap-8">
+        <div className="page mt-16 grid gap-12 md:mt-20 md:grid-cols-2 md:gap-6">
           {teammates.length > 0 && (
             <section aria-labelledby="teammates-heading">
               <h2 id="teammates-heading" className="display text-[32px] md:text-[40px]">
@@ -405,7 +394,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
               </h2>
               <ul className="mt-5 flex flex-col gap-3">
                 {teammates.map((p) => (
-                  <CompactRow key={p.id} p={p} showAds />
+                  <CompactRow key={p.id} p={p} />
                 ))}
               </ul>
             </section>
@@ -417,7 +406,7 @@ export default async function PlayerProfile({ params }: { params: Promise<{ id: 
               </h2>
               <ul className="mt-5 flex flex-col gap-3">
                 {similar.map((p) => (
-                  <CompactRow key={p.id} p={p} showAds />
+                  <CompactRow key={p.id} p={p} />
                 ))}
               </ul>
             </section>

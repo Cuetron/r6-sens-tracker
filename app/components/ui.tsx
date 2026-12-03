@@ -33,13 +33,15 @@ export function SentMark({
   );
 }
 
-export type RegionColor = "NA" | "EU" | "SA" | "APAC";
+/** China League gets its own colour so it stands apart from the rest of APAC. */
+export type RegionColor = "NA" | "EU" | "SA" | "APAC" | "CHINA";
 
 const REGION_BAR: Record<RegionColor, string> = {
   NA: "bg-na",
   EU: "bg-eu",
   SA: "bg-sa",
   APAC: "bg-apac",
+  CHINA: "bg-china",
 };
 
 /** 4px coloured bar before the region code. */

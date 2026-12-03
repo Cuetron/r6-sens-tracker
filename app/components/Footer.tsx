@@ -3,10 +3,10 @@ import Link from "next/link";
 import DmLink from "@/app/components/DmLink";
 
 export const X_HANDLES = [
+  { handle: "@R6Sens", href: "https://x.com/R6Sens" },
   { handle: "@Benett", href: "https://twitter.com/benett_plesha" },
   { handle: "@itsQuetron", href: "https://twitter.com/itsQuetron" },
   { handle: "@Eaglemees", href: "https://twitter.com/Eaglemees" },
-  { handle: "@Mingoran", href: "https://x.com/mingoran_" },
 ];
 
 const linkClass =

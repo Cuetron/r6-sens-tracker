@@ -168,7 +168,7 @@ export default async function Home() {
               DM @Eaglemees on X
               <Icon name="arrow-up-right" />
             </a>
-            <p className="mt-3 hidden text-[13px] text-muted md:block">or any of the four editors</p>
+            <p className="mt-3 hidden text-[13px] text-muted md:block">or @R6Sens and the other editors</p>
           </div>
         </div>
       </section>

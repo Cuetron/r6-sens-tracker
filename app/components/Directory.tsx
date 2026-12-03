@@ -200,16 +200,16 @@ type Column = {
 // Region (as a three-letter league code) and team sit under the player's name
 // (the tabs above filter by region), which leaves room for the multiplier and a wider mouse column.
 const COLUMNS: Column[] = [
-  { key: 'name', label: 'Player', className: 'w-[27%] desk:w-[21%]' },
+  { key: 'name', label: 'Player', className: 'w-[27%] desk:w-[20%]' },
   { key: 'dpi', label: 'DPI', className: 'desk:w-[7%]' },
   { key: 'sens', label: 'Sens H / V', className: 'desk:w-[9%]' },
   { key: 'ads1x', label: 'ADS 1x', className: 'desk:w-[6.5%]' },
   { key: 'ads25x', label: 'ADS 2.5x', className: 'desk:w-[7%]' },
   { key: 'fov', label: 'FOV', className: 'desk:w-[5.5%]' },
   { key: 'mult', label: 'Multiplier', className: 'hidden desk:table-cell desk:w-[7.5%]' },
-  { key: 'ratio', label: 'Ratio', className: 'hidden desk:table-cell desk:w-[6%]' },
-  { key: 'mouse', label: 'Mouse', className: 'hidden desk:table-cell desk:w-[12%]' },
-  { key: 'updated', label: 'Updated', className: 'desk:w-[6.5%]' },
+  { key: 'ratio', label: 'Ratio', className: 'hidden desk:table-cell desk:w-[5.5%]' },
+  { key: 'mouse', label: 'Mouse', className: 'hidden desk:table-cell desk:w-[17.5%]' },
+  { key: 'updated', label: 'Updated', className: 'desk:w-[5%]' },
 ];
 
 /** Headshot when we have one, otherwise the team logo (or region badge). */
@@ -350,7 +350,7 @@ function DirectoryView({
                       </th>
                     );
                   })}
-                  <th scope="col" className="w-10 pb-3 desk:w-[11%]">
+                  <th scope="col" className="w-10 pb-3 desk:w-[8.5%]">
                     <span className="sr-only">Open player</span>
                   </th>
                 </tr>
@@ -379,7 +379,7 @@ function DirectoryView({
                             {p.source === 'player' && <SentMark iconOnly />}
                           </div>
                           <div className="mt-1.5 flex min-w-0 items-center gap-2 text-[13px] text-muted">
-                            <RegionMark region={p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
+                            <RegionMark region={p.subregion === 'CHINA' ? 'CHINA' : p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
                             <span className="truncate">{teamLabel(p)}</span>
                           </div>
                         </div>
@@ -410,10 +410,10 @@ function DirectoryView({
                     <td className="num hidden px-2 text-[28px] desk:table-cell">
                       <Num value={p.aspectRatio} />
                     </td>
-                    <td className="hidden truncate px-2 text-[13px] desk:table-cell">
+                    <td title={p.mouse ?? undefined} className="hidden truncate px-2 text-[13px] desk:table-cell">
                       {p.mouse ?? <span className="text-muted">Not shared yet</span>}
                     </td>
-                    <td className="px-2 text-[13px] text-muted">
+                    <td className="whitespace-nowrap px-2 text-[12px] text-muted">
                       {shortDate(p.updatedAt) ?? <Dash label="Not on file" />}
                     </td>
                     <td className="pr-3 text-right text-accent">
@@ -458,7 +458,7 @@ function DirectoryView({
                         </span>
                       </div>
                       <div className="mt-1.5 flex items-center gap-2 text-[13px] text-muted">
-                        <RegionMark region={p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
+                        <RegionMark region={p.subregion === 'CHINA' ? 'CHINA' : p.region} label={leagueCode(p)} className="w-[42px] shrink-0 text-muted" />
                         <span className="truncate">{teamLabel(p)}</span>
                       </div>
                     </div>
