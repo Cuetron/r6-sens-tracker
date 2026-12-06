@@ -43,7 +43,7 @@ export type DirectoryPlayer = Pick<
   | 'updatedAt'
   | 'source'
 > & {
-  /** Headshot URL (see lib/player-photos.ts), or null. */
+  /** 128px headshot URL (see playerThumb in lib/player-photos.ts), or null. */
   photo: string | null;
 };
 
@@ -215,7 +215,7 @@ const COLUMNS: Column[] = [
 /** Headshot when we have one, otherwise the team logo (or region badge). */
 function Avatar({ p, size }: { p: DirectoryPlayer; size: number }) {
   if (p.photo) {
-    // Photos are waist-up portraits: zoom in on the top so the face fills the square.
+    // The thumbnail is already cropped to the face (scripts/import-player-photos.mjs).
     return (
       <span
         className="relative block shrink-0 overflow-hidden border border-line bg-panel"
@@ -225,8 +225,7 @@ function Avatar({ p, size }: { p: DirectoryPlayer; size: number }) {
           src={p.photo}
           alt=""
           fill
-          sizes={`${Math.round(size * 1.8)}px`}
-          className="origin-top scale-[1.8] object-cover object-top"
+          className="object-cover"
         />
       </span>
     );

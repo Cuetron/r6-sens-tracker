@@ -186,3 +186,9 @@ export function playerPhoto(id: number): string | null {
   const file = PLAYER_PHOTOS[id];
   return file ? `/players/${file}` : null;
 }
+
+/** 128px square headshot for the player list (made by the import script). */
+export function playerThumb(id: number): string | null {
+  const file = PLAYER_PHOTOS[id];
+  return file ? `/players/thumbs/${file}` : null;
+}

@@ -28,7 +28,10 @@ const API = "https://liquipedia.net/rainbowsix/api.php";
 const UA = `R6Sens team logo fetcher (https://www.r6sens.com${
   process.env.LP_CONTACT ? `; ${process.env.LP_CONTACT}` : ""
 })`;
-const MAX_SIDE = 1000;
+// Logos show at 150px at most (team page), so 320px covers 2x screens. A
+// 112px copy in sm/ is used for the small logos in lists.
+const MAX_SIDE = 320;
+const SMALL_SIDE = 112;
 
 // slug = file name in public/teams, titles = Liquipedia page titles.
 // file = the exact Liquipedia logo file. These were checked against each team
@@ -163,10 +166,15 @@ async function save(url, slug) {
     .png({ compressionLevel: 9 })
     .toBuffer({ resolveWithObject: true });
   writeFileSync(join(OUT_DIR, `${slug}.png`), out.data);
+  const small = await sharp(out.data)
+    .resize({ width: SMALL_SIDE, height: SMALL_SIDE, fit: "inside", withoutEnlargement: true })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  writeFileSync(join(OUT_DIR, "sm", `${slug}.png`), small);
   return { w: out.info.width, h: out.info.height, alpha: meta.hasAlpha || meta.format === "svg" };
 }
 
-mkdirSync(OUT_DIR, { recursive: true });
+mkdirSync(join(OUT_DIR, "sm"), { recursive: true });
 const report = [];
 
 for (const team of TEAMS) {

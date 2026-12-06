@@ -1,4 +1,5 @@
-// Team logo lookup. Logos live in /public/teams/<slug>.png.
+// Team logo lookup. Logos live in /public/teams/<slug>.png (at most 320px), with
+// a 112px copy in /public/teams/sm/ for lists.
 // Teams without a logo fall back to a square with their initials.
 
 const LOGO_SLUGS: Record<string, string> = {
@@ -83,10 +84,10 @@ function key(team: string) {
 }
 
 /** Path of the team's logo, or null when we do not have one yet. */
-export function teamLogo(team: string | null | undefined): string | null {
+export function teamLogo(team: string | null | undefined, small = false): string | null {
   if (!team) return null;
   const slug = LOGO_SLUGS[key(team)];
-  return slug ? `/teams/${slug}.png` : null;
+  return slug ? `/teams/${small ? "sm/" : ""}${slug}.png` : null;
 }
 
 /** Up to two letters for the fallback square. */

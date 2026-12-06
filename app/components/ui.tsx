@@ -85,7 +85,8 @@ export function TeamLogo({
   /** Region or league badge to show when the team has no logo. */
   badge?: string | null;
 }) {
-  const src = kind === "team" ? teamLogo(team) : null;
+  // Up to 56px the 112px copy is sharp enough; bigger logos use the 320px file.
+  const src = kind === "team" ? teamLogo(team, size <= 56) : null;
   if (src) {
     return (
       <Image

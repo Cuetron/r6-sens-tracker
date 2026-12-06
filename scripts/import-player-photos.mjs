@@ -10,8 +10,9 @@
 // For each image the script:
 //   1. finds the player in the Players table (read only, using .env.local),
 //   2. checks it has a transparent background (the page design needs a cut-out),
-//   3. trims empty edges, resizes it to at most 1200px tall and saves it as
-//      public/players/<name>-<id>.webp,
+//   3. trims empty edges, resizes it to at most 800px tall and saves it as
+//      public/players/<name>-<id>.webp, plus a 128px square headshot in
+//      public/players/thumbs/ for the player list,
 //   4. adds or updates the player's line in lib/player-photos.ts.
 //
 // A photo with a solid background is skipped. Remove the background first: on a
@@ -29,7 +30,9 @@ import sharp from "sharp";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "public", "players");
 const MANIFEST = join(ROOT, "lib", "player-photos.ts");
-const MAX_HEIGHT = 1200;
+const MAX_HEIGHT = 800;
+const THUMB_DIR = join(OUT_DIR, "thumbs");
+const THUMB = 128;
 const EXTS = new Set([".png", ".webp", ".jpg", ".jpeg", ".avif"]);
 
 const args = process.argv.slice(2);
@@ -103,7 +106,7 @@ for (const m of manifestSrc.slice(start + OPEN.length, end).matchAll(/^\s*(\d+):
 }
 
 // --- Import ---------------------------------------------------------------
-if (!dryRun) mkdirSync(OUT_DIR, { recursive: true });
+if (!dryRun) mkdirSync(THUMB_DIR, { recursive: true });
 const report = { saved: [], skipped: [] };
 
 const files = readdirSync(inPath)
@@ -132,8 +135,15 @@ for (const f of files) {
       const out = await sharp(join(inPath, f))
         .trim({ threshold: 1 })
         .resize({ height: MAX_HEIGHT, withoutEnlargement: true })
-        .webp({ quality: 86, alphaQuality: 100 })
+        .webp({ quality: 82, alphaQuality: 100 })
         .toFile(join(OUT_DIR, outName));
+      // Headshot: the top-centre square, 1/1.8 of the photo's width.
+      const side = Math.round(out.width / 1.8);
+      await sharp(join(OUT_DIR, outName))
+        .extract({ left: Math.round((out.width - side) / 2), top: 0, width: side, height: Math.min(side, out.height) })
+        .resize(THUMB, THUMB, { fit: "cover", position: "top" })
+        .webp({ quality: 82 })
+        .toFile(join(THUMB_DIR, outName));
       report.saved.push(`${f} -> ${label} (id ${player.id}) -> public/players/${outName} (${out.width}x${out.height})`);
     } else {
       report.saved.push(`${f} -> ${label} (id ${player.id}) -> public/players/${outName} (${meta.width}x${meta.height}, dry run)`);

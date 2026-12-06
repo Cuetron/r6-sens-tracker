@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Directory, { type DirectoryPlayer } from './components/Directory';
 import Icon from '@/app/components/Icons';
 import { SentMark } from '@/app/components/ui';
-import { playerPhoto } from '@/lib/player-photos';
+import { playerThumb } from '@/lib/player-photos';
 import { getPlayers } from '@/lib/players';
 import { MAIN_REGIONS, REGION_BADGES, REGION_NAMES, relativeDay } from '@/lib/player-model';
 
@@ -37,7 +37,7 @@ export default async function Home() {
     mouse: p.mouse,
     updatedAt: p.updatedAt,
     source: p.source,
-    photo: playerPhoto(p.id),
+    photo: playerThumb(p.id),
   }));
 
   // Hero facts come from the data, never hard-coded.
