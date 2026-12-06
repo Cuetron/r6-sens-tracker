@@ -9,7 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 // earlier build saw. (Supabase ignores the header.)
 const BUILD_KEY = `${process.env.VERCEL_DEPLOYMENT_ID ?? 'local'}-${Date.now()}`;
 
-// Do NOT use this client in "use client" components (e.g. ContactWidget): the
+// Do NOT use this client in "use client" components (any browser-side code): the
 // contact form writes to Supabase with its own client.
 export const supabaseServer = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,

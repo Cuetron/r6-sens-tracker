@@ -1,12 +1,13 @@
+import { cache } from 'react';
 import { supabaseServer } from './supabase-server';
+import { normalizePlayer, type Player } from '@/lib/player-model';
 
 // All player data the pages read goes through these helpers.
 //
-// The site is now FULLY STATIC: every page is built once, during the deploy,
-// and never regenerated afterwards. That means zero ISR writes from visitors or
-// bots. To publish new Supabase data, trigger a redeploy. The
-// .github/workflows/rebuild-site.yml workflow does this on a schedule and has a
-// "Run workflow" button for publishing right away.
+// The site is FULLY STATIC: every page is built once, during the deploy, and
+// never regenerated afterwards. That means zero ISR writes from visitors or bots.
+// To publish new Supabase data, trigger a redeploy: the daily cron in vercel.json
+// calls app/api/rebuild, which redeploys only when the Players table changed.
 //
 // One Supabase query (getAllPlayers) feeds every page. Next.js reuses its result
 // across the pages built in the same deploy, so a build makes only a few requests.
@@ -32,7 +33,15 @@ export async function getAllPlayers() {
   return data ?? [];
 }
 
-// Just what the home page, region and team pages need (keeps the home page small).
+// The whole table as Player objects (see lib/player-model.ts). This is what the
+// redesigned pages use; they filter in code. React `cache` shares one result
+// between generateMetadata and the page in the same render.
+export const getPlayers = cache(async (): Promise<Player[]> => {
+  const rows = await getAllPlayers();
+  return rows.map((row) => normalizePlayer(row as Record<string, unknown>));
+});
+
+// Just id, name, team and region (kept from main for any code that still uses it).
 export async function getPlayerIndex(): Promise<PlayerIndexRow[]> {
   const players = await getAllPlayers();
   return players.map((p) => ({ id: p.id, name: p.name, team: p.team, region: p.region }));

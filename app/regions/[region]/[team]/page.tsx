@@ -1,6 +1,17 @@
-import Link from 'next/link';
-import NavBar from '@/app/components/NavBar';
-import { getPlayerIndex, inRegion } from '@/lib/players';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import { Breadcrumb, TeamLogo } from '@/app/components/ui';
+import TeamCompare from '@/app/components/TeamCompare';
+import { getPlayers } from '@/lib/players';
+import {
+  REGION_NAMES,
+  SUBREGIONS,
+  groupSlug,
+  playersForRegion,
+  regionBadge,
+  regionSegment,
+  type Player,
+} from '@/lib/player-model';
 
 // Fully static: built once per deploy, never regenerated, so visitors cause no
 // ISR writes. New data goes live on the next rebuild (see lib/players.ts).
@@ -10,72 +21,127 @@ export const revalidate = false;
 // lowercase or misspelled URLs) gets a plain 404 instead of a new cached page.
 export const dynamicParams = false;
 
+const FULL_ROSTER = 5;
+
 // Build every current region/team roster page during the deploy. New teams get a
-// page on the next rebuild.
+// page on the next rebuild. A Supabase error fails the build (see lib/players.ts).
 export async function generateStaticParams() {
-  const players = await getPlayerIndex();
+  const players = await getPlayers();
   const seen = new Set<string>();
   const params: { region: string; team: string }[] = [];
-  for (const p of players) {
-    if (!p.region || !p.team) continue;
-    const region = String(p.region).toUpperCase();
-    const key = `${region}|${p.team}`;
-    if (seen.has(key)) continue;
+  const add = (region: string, team: string) => {
+    const key = `${region}|${team}`;
+    if (seen.has(key)) return;
     seen.add(key);
-    params.push({ region, team: p.team });
+    params.push({ region, team });
+  };
+  for (const p of players) {
+    const segment = regionSegment(p);
+    if (p.team) {
+      add(segment, p.team);
+      if (p.region) add(p.region, p.team); // the APAC page also lists its league teams
+    } else if (p.status !== 'active') {
+      add(segment, p.status);
+      if (p.region) add(p.region, p.status);
+    }
   }
   return params;
 }
 
-export default async function TeamRoster({ params }: { params: Promise<{ region: string, team: string }> }) {
-  const { region, team } = await params;
-  
-  const decodedRegion = decodeURIComponent(region).toUpperCase();
-  const decodedTeam = decodeURIComponent(team);
+// Finds the roster for /regions/<region>/<team>. "free-agent" and "retired" are
+// the two groups behind the "Without a team" rows on the region page.
+async function loadRoster(regionParam: string, teamParam: string) {
+  const all = await getPlayers();
+  const { code, kind, players: inRegion } = playersForRegion(all, regionParam);
+  const decodedTeam = decodeURIComponent(teamParam);
+  const group = groupSlug(decodedTeam);
 
-  // Reuses the shared cached player list (already sorted by name) instead of a
-  // separate query per team.
-  const players = (await getPlayerIndex()).filter(
-    (p) => inRegion(p, decodedRegion) && p.team === decodedTeam
-  );
+  const roster = (
+    group
+      ? inRegion.filter((p) => p.status === group)
+      : inRegion.filter((p) => p.team === decodedTeam)
+  ).sort((a, b) => a.name.localeCompare(b.name));
+
+  const title = group ? (group === 'retired' ? 'Retired' : 'Free agent') : decodedTeam;
+  return { code, kind, group, roster, title };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ region: string; team: string }>;
+}): Promise<Metadata> {
+  const { region, team } = await params;
+  const { title } = await loadRoster(region, team);
+  return {
+    title: `${title} player settings: sens, DPI and gear`,
+    description: `Every ${title} player's Rainbow Six Siege sensitivity, DPI, FOV and mouse, side by side.`,
+  };
+}
+
+export default async function TeamRoster({
+  params,
+}: {
+  params: Promise<{ region: string; team: string }>;
+}) {
+  const { region, team } = await params;
+  const { code, kind, group, roster, title } = await loadRoster(region, team);
+
+  // A team (or group) with nobody in this region does not exist.
+  if (roster.length === 0) notFound();
+
+  // Always five columns for a real team; extra players add extra columns.
+  const slotCount = group ? roster.length : Math.max(FULL_ROSTER, roster.length);
+  const slots: (Player | null)[] = Array.from({ length: slotCount }, (_, i) => roster[i] ?? null);
+
+  const regionName =
+    kind === 'region'
+      ? REGION_NAMES[code as keyof typeof REGION_NAMES]
+      : kind === 'subregion'
+        ? SUBREGIONS[code].name
+        : code;
+  const crumbs = [
+    { label: 'Regions', href: '/regions' },
+    ...(kind === 'subregion' ? [{ label: 'Asia-Pacific', href: '/regions/APAC' }] : []),
+    { label: regionName, href: `/regions/${encodeURIComponent(code)}` },
+    { label: title },
+  ];
+
+  // The name is as big as the page allows (168px) and shrinks for long names.
+  const nameStyle: React.CSSProperties = {
+    fontSize: `min(var(--name-max), calc(var(--avail) / ${(Math.max(title.length, 1) * 0.5).toFixed(2)}))`,
+  };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-white font-sans pb-32">
-      <NavBar />
+    <main id="main">
+      <div className="page pt-6 md:pt-8">
+        <Breadcrumb items={crumbs} />
+      </div>
 
-      <main className="max-w-6xl mx-auto px-12">
-        
-        {/* --- FULL BREADCRUMB NAVIGATION --- */}
-        <div className="flex items-center text-sm font-bold uppercase tracking-widest text-gray-500 mb-8 space-x-3">
-          <Link href="/regions" className="hover:text-[#5ce1e6] transition-colors">Regions</Link>
-          <span>/</span>
-          <Link href={`/regions/${decodedRegion}`} className="hover:text-[#5ce1e6] transition-colors">{decodedRegion}</Link>
-          <span>/</span>
-          <span className="text-white">{decodedTeam}</span>
-        </div>
-        
-        <h1 className="text-[5rem] font-black uppercase tracking-tighter mb-6">{decodedTeam}</h1>
-        <div className="w-full h-[2px] bg-[#5ce1e6] mb-12 shadow-[0_0_10px_rgba(92,225,230,0.5)]"></div>
-
-        <div className="flex flex-col">
-          {players.map((player, index) => (
-            <Link 
-              key={player.id}
-              href={`/player/${player.id}`}
-              prefetch={false}
-              className="flex items-center py-8 border-b border-gray-800 hover:bg-white/5 transition-colors px-4 -mx-4 group"
+      {/* --- HEADER --- */}
+      <header className="page mt-8 md:mt-12">
+        <div className="flex flex-wrap items-end gap-x-10 gap-y-6">
+          <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-center md:gap-8">
+            <div className="shrink-0 md:hidden">
+              <TeamLogo team={group ? null : title} kind={group ?? 'team'} size={72} priority badge={regionBadge(roster[0])} />
+            </div>
+            <div className="hidden shrink-0 md:block">
+              <TeamLogo team={group ? null : title} kind={group ?? 'team'} size={150} priority badge={regionBadge(roster[0])} />
+            </div>
+            <h1
+              className="display min-w-0 [--avail:calc(100vw_-_40px)] [--name-max:60px] md:[--avail:calc(min(100vw_-_64px,1344px)_-_190px)] md:[--name-max:168px]"
+              style={nameStyle}
             >
-              <span className="text-[#39ff14] font-mono text-lg tracking-widest mr-12">
-                [{String(index + 1).padStart(2, '0')}]
-              </span>
-              <span className="text-3xl font-bold underline decoration-2 underline-offset-8 group-hover:text-[#5ce1e6] transition-colors">
-                {player.name}
-              </span>
-            </Link>
-          ))}
-          {players.length === 0 && <p className="text-gray-500 text-xl py-8">No active roster data found.</p>}
+              {title}
+            </h1>
+          </div>
         </div>
-      </main>
-    </div>
+      </header>
+
+      {/* --- COMPARE TABLE --- */}
+      <section aria-label={`${title} roster compared`} className="page mt-12 md:mt-16">
+        <TeamCompare slots={slots} />
+      </section>
+    </main>
   );
 }
